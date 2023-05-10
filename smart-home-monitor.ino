@@ -77,7 +77,7 @@ class Device {
     virtual char getType() = 0; // overrideable virtual function
 
     virtual void setPower(short p) {
-      Serial.println("Device does not have a power value");
+      Serial.println("ERROR: Device does not have a power value");
     }
 
     const char* getId() const {
@@ -117,7 +117,7 @@ class Speaker : public Device {
     }
     void setPower(short p) {
       if (p >= 0 && p <= 100) power = p;
-      else Serial.println("Power must be 0-100");
+      else Serial.println("ERROR: Power must be 0-100");
     };
     void printMain() const {
       Device::printMain();
@@ -155,7 +155,7 @@ class Light : public Device {
     }
     void setPower(short p) {
       if (p >= 0 && p <= 100) power = p;
-      else Serial.println("Power must be 0-100");
+      else Serial.println("ERROR: Power must be 0-100");
     };
     void printMain() const {
       Device::printMain();
@@ -184,7 +184,7 @@ class Thermostat : public Device {
     }
     void setPower(short t) {
       if (t >= 9 && t <= 32) temp = t;
-      else Serial.println("Temp must be 9-32");
+      else Serial.println("ERROR: Temp must be 9-32");
     };
     void printMain() const {
       Device::printMain();
@@ -404,28 +404,28 @@ void loop() {
       case 'A': // add device
         {
           if (input[1] != '-') {
-            Serial.println("Invalid syntax");
+            Serial.println("ERROR: Invalid syntax");
             break;
           }
           char id[4];
           strlcpy(id, input + 2, 4);
           if (!isalphastr(id)) {
-            Serial.println("Invalid device id");
+            Serial.println("ERROR: Invalid device id");
             break;
           }
           if (input[5] != '-') {
-            Serial.println("Invalid syntax");
+            Serial.println("ERROR: Invalid syntax");
             break;
           }
           char type = input[6];
           if (input[7] != '-') {
-            Serial.println("Invalid syntax");
+            Serial.println("ERROR: Invalid syntax");
             break;
           }
           char loc[16];
           strlcpy(loc, input + 8, 16);
           if (!isalnumstr(loc)) {
-            Serial.println("Invalid location string");
+            Serial.println("ERROR: Invalid location string");
             break;
           }
           switch (type) {
@@ -445,7 +445,7 @@ void loop() {
               Device::arr[getDeviceIndex(id)] = new Camera(id, loc);
               break;
             default:
-              Serial.println("Unknown device type");
+              Serial.println("ERROR: Unknown device type");
               break;
           }
           sortDevices();
@@ -455,17 +455,17 @@ void loop() {
       case 'S': // set operational state
         {
           if (input[1] != '-') {
-            Serial.println("Invalid syntax");
+            Serial.println("ERROR: Invalid syntax");
             break;
           }
           char id[4];
           strlcpy(id, input + 2, 4);
           if (input[5] != '-') {
-            Serial.println("Invalid syntax");
+            Serial.println("ERROR: Invalid syntax");
             break;
           }
           short i = getDeviceIndex(id);
-          if (Device::arr[i] == NULL) Serial.println("Device not found");
+          if (Device::arr[i] == NULL) Serial.println("ERROR: Device not found");
           else {
             if (strncmp(input + 6, "ON", 2) == 0) {
               Device::arr[i]->setOn(true);
@@ -474,7 +474,7 @@ void loop() {
               Device::arr[i]->setOn(false);
               printMain();
             } else {
-              Serial.println("Invalid state");
+              Serial.println("ERROR: Invalid state");
             }
           }
           break;
@@ -482,17 +482,17 @@ void loop() {
       case 'P': // set power output / temperature
         {
           if (input[1] != '-') {
-            Serial.println("Invalid syntax");
+            Serial.println("ERROR: Invalid syntax");
             break;
           }
           char id[4];
           strlcpy(id, input + 2, 4);
           if (input[5] != '-') {
-            Serial.println("Invalid syntax");
+            Serial.println("ERROR: Invalid syntax");
             break;
           }
           short i = getDeviceIndex(id);
-          if (Device::arr[i] == NULL) Serial.println("Device not found");
+          if (Device::arr[i] == NULL) Serial.println("ERROR: Device not found");
           else {
             char pwr[4];
             strlcpy(pwr, input + 6, 4);
@@ -504,19 +504,19 @@ void loop() {
       case 'R': // remove existing device
         {
           if (input[1] != '-') {
-            Serial.println("Invalid syntax");
+            Serial.println("ERROR: Invalid syntax");
             break;
           }
           char id[4];
           strlcpy(id, input + 2, 4);
           // TODO
-          if (!removeDevice(id)) Serial.println("Device not found");
+          if (!removeDevice(id)) Serial.println("ERROR: Device not found");
           else {
             printMain();
           }
           break;
         default:
-          Serial.println("Invalid command");
+          Serial.println("ERROR: Invalid command");
           break;
         }
     }
