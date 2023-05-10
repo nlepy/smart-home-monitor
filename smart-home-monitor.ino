@@ -31,21 +31,23 @@ byte upArrow[8] = {
   B00000
 };
 
-// device classes ----------------------------------------------------------------------------
+// DEVICE CLASSES -----------------------------------------------------------------------------
 
 // abstract device class
 class Device {
-  /** each device has:
-   *  an id (3 letters in the range A-Z, no spaces)
-   *  location text (1-15 characters from the range A-Z 0-9 (e.g. bedroom), no spaces, cannot be null) 
-   *  a state (on or off
-   */
+    /** each device has:
+        an id (3 letters in the range A-Z, no spaces)
+        location text (1-15 characters from the range A-Z 0-9 (e.g. bedroom), no spaces, cannot be null)
+        a state (on or off
+    */
   protected:
     const char id[4];
     char loc[16];
     bool on;
   public:
-    Device(const char* id, char* loc) : id{ id[0], id[1], id[2], '\0' }, loc{ loc[0], loc[1], loc[2], loc[3], loc[4], loc[5], loc[6], loc[7], loc[8], loc[9], loc[10], loc[11], loc[12], loc[13], loc[14], '\0' }, on{false} {}
+    Device(const char* id, char* loc) : id{ id[0], id[1], id[2], '\0' }, on{false} {
+      strlcpy(this->loc, loc, 16);
+    }
     virtual ~Device() {}; // virtual destructor
     virtual void printMain() const {
       lcd.setCursor(0, 0);
@@ -73,15 +75,15 @@ class Device {
 
     // getters and setters
     virtual char getType() = 0; // overrideable virtual function
-    
+
     virtual void setPower(short p) {
       Serial.println("Device does not have a power value");
     }
-    
+
     const char* getId() const {
       return id;
     }
-    
+
     char* getLoc() const {
       return loc;
     }
@@ -92,7 +94,7 @@ class Device {
         loc[i] = newLoc[i];
         i++;
       }
-     loc[i] = '\0';
+      loc[i] = '\0';
     }
 
     bool getOn() const {
@@ -121,11 +123,11 @@ class Speaker : public Device {
       Device::printMain();
       if (power > 99) lcd.print(power); // power %
       else if (power > 9) {
-        lcd.setCursor(8,1);
+        lcd.setCursor(8, 1);
         lcd.print(power);
       }
       else {
-        lcd.setCursor(9,1);
+        lcd.setCursor(9, 1);
         lcd.print(power);
       }
       lcd.setCursor(10, 1);
@@ -159,11 +161,11 @@ class Light : public Device {
       Device::printMain();
       if (power > 99) lcd.print(power); // power %
       else if (power > 9) {
-        lcd.setCursor(8,1);
+        lcd.setCursor(8, 1);
         lcd.print(power);
       }
       else {
-        lcd.setCursor(9,1);
+        lcd.setCursor(9, 1);
         lcd.print(power);
       }
       lcd.setCursor(10, 1);
@@ -188,7 +190,7 @@ class Thermostat : public Device {
       Device::printMain();
       if (temp > 9) lcd.print(temp); // set temperature
       else {
-        lcd.setCursor(8,1);
+        lcd.setCursor(8, 1);
         lcd.print(temp);
       }
       lcd.setCursor(9, 1);
@@ -206,9 +208,8 @@ class Camera : public Device {
     }
 };
 
-// -------------------------------------------------------------------------------------------
+// FREERAM FUNCTION ---------------------------------------------------------------------------
 
-// FREERAM
 #ifdef __arm__
 // should use uinstd.h to define sbrk but Due causes a conflict
 extern "C" char* sbrk(int incr);
@@ -226,12 +227,14 @@ int freeMemory() {
 #endif  // __arm__
 }
 
+// DEVICE FUNCTIONS ---------------------------------------------------------------------------
+
 short getDeviceIndex(const char id[3]) {
   /**
-   * finds the index of a device given its id.
-   * if no device is found the next free device slot will be returned
-   */
-  for (int i=0; i<MAX_DEVICES; i++) {
+     finds the index of a device given its id.
+     if no device is found the next free device slot will be returned
+  */
+  for (int i = 0; i < MAX_DEVICES; i++) {
     if (Device::arr[i] == NULL || strncmp(Device::arr[i]->getId(), id, 3) == 0 ) return i;
   }
   return 0;
@@ -239,42 +242,30 @@ short getDeviceIndex(const char id[3]) {
 
 bool removeDevice(const char id[3]) {
   /**
-   * removes a device from the device array and bridges the gap
-   * if no device is found it will return false else it returns true
-   */
-   short index = getDeviceIndex(id);
-   if (Device::arr[index] == NULL) return false;
-   else {
+     removes a device from the device array and bridges the gap
+     if no device is found it will return false else it returns true
+  */
+  short index = getDeviceIndex(id);
+  if (Device::arr[index] == NULL) return false;
+  else {
     delete Device::arr[index];
     Device::arr[index] = NULL;
     index++;
     for (; index < MAX_DEVICES; index++) {
       if (Device::arr[index] == NULL) return true;
       else {
-        Device::arr[index-1] = Device::arr[index];
+        Device::arr[index - 1] = Device::arr[index];
         Device::arr[index] = NULL;
       }
     }
-   }
-}
-
-short stos(const char* str) {
-  /**
-   * converts a C-style string to a short
-   */
-  short result = 0;
-  for (; *str != '\0'; ++str) { // loop until the null terminator
-    if (*str < '0' || *str > '9') return 0; // non-digit character encountered, return 0
-    result = result * 10 + (*str - '0'); // multiply result by 10, add converted value of digit
   }
-  return result;
 }
 
 int arrLength() {
-  for (int i=0; i<MAX_DEVICES; i++) {
+  for (int i = 0; i < MAX_DEVICES; i++) {
     if (Device::arr[i] == NULL) return i;
   }
-  return MAX_DEVICES-1;
+  return MAX_DEVICES - 1;
 }
 
 void sortDevices() {
@@ -296,9 +287,72 @@ void sortDevices() {
 
 void printMain() {
   if (Device::arr[Device::idx] != NULL) Device::arr[Device::idx]->printMain();
-  lcd.clear(); 
-  lcd.setBacklight(7);
+  else {
+    lcd.clear();
+    lcd.setBacklight(7);
+  }
 }
+
+// STRING TOOLS -------------------------------------------------------------------------------
+
+short stos(const char* str) {
+  /**
+     converts a C-style string to a short
+  */
+  short result = 0;
+  for (; *str != '\0'; ++str) { // loop until the null terminator
+    if (*str < '0' || *str > '9') return 0; // non-digit character encountered, return 0
+    result = result * 10 + (*str - '0'); // multiply result by 10, add converted value of digit
+  }
+  return result;
+}
+
+bool isalnumstr(const char* str) {
+  /**
+     checks if a string contains only alphanumeric characters (to be used for loc validation)
+  */
+  if (isblankstr(str)) return false;
+  while (*str) {
+    if ((*str < '0' || *str > '9') &&
+        (*str < 'A' || *str > 'Z') &&
+        (*str < 'a' || *str > 'z'))
+    {
+      return false;  // Found a non-alphanumeric character
+    }
+    ++str;  // Move to the next character in the string
+  }
+  return true;  // No non-alphanumeric characters found
+}
+
+bool isblankstr(const char* str) {
+  /**
+     checks if a string contains only whitespace characters or nothing at all
+  */
+  if (str == NULL || *str == '\0') return true; // Empty string
+  while (*str) {
+    if (*str != ' ' && *str != '\t' && *str != '\n' && *str != '\r') {
+      return false;  // Found a non-whitespace character
+    }
+    ++str;  // Move to the next character in the string
+  }
+  return true;  // All characters are whitespace
+}
+
+bool isalphastr(const char* str) {
+  /**
+     checks if a string contains only letters
+  */
+  if (isblankstr(str)) return false;
+  while (*str) {
+    if ((*str < 'A' || *str > 'Z') && (*str < 'a' || *str > 'z')) {
+      return false;  // Found a non-letter character
+    }
+    ++str;  // Move to the next character in the string
+  }
+  return true;  // All characters are letters
+}
+
+// BEGIN MAIN PROGRAM -------------------------------------------------------------------------
 
 // init static member variables
 short Device::idx = 0;
@@ -307,34 +361,32 @@ Device* Device::arr[MAX_DEVICES] = {NULL};
 void setup() {
   // put your setup code here, to run once:
   lcd.begin(16, 2);
-  lcd.clear(); // clear the lcd for consistency
   lcd.createChar(0, upArrow);
   lcd.createChar(1, downArrow);
 
   Serial.begin(9600);
 
   // BEGIN SYNCHRONISATION PHASE
-  
+
   lcd.setBacklight(5); // set the backlight to purple
-  for (int i=0; i<5; i++) {
-    // repeatedly
-    Serial.write("Q"); // send the character Q to the Serial interface
-    delay(1000); // at a frequency of once per second
-  }
-  // monitor for an incoming character
-  
   bool recieved = false;
+  Serial.write("Q");
+  unsigned long sendTime = millis();
   do {
+    if ((millis() - sendTime) > 1000) {
+      Serial.write("Q"); // send the character Q to the Serial interface
+      sendTime = millis();
+    }
     if (Serial.available() > 0 && Serial.readString() == "X") recieved = true;
   } while (!recieved);
-  
+
   // END SYNCHRONISATION PHASE
 
   Serial.println("BASIC,UDCHARS,FREERAM\n"); // extensions followed by a "Newline"
   lcd.setBacklight(7); // set the backlight to white
 
   // BEGIN MAIN PHASE
-  
+
   printMain();
 }
 
@@ -350,116 +402,123 @@ void loop() {
     // determine command type
     switch (input[0]) {
       case 'A': // add device
-      {
-        if (input[1] != '-') {
-          Serial.println("Invalid syntax");
+        {
+          if (input[1] != '-') {
+            Serial.println("Invalid syntax");
+            break;
+          }
+          char id[4];
+          strlcpy(id, input + 2, 4);
+          if (!isalphastr(id)) {
+            Serial.println("Invalid device id");
+            break;
+          }
+          if (input[5] != '-') {
+            Serial.println("Invalid syntax");
+            break;
+          }
+          char type = input[6];
+          if (input[7] != '-') {
+            Serial.println("Invalid syntax");
+            break;
+          }
+          char loc[16];
+          strlcpy(loc, input + 8, 16);
+          if (!isalnumstr(loc)) {
+            Serial.println("Invalid location string");
+            break;
+          }
+          switch (type) {
+            case 'S':
+              Device::arr[getDeviceIndex(id)] = new Speaker(id, loc);
+              break;
+            case 'O':
+              Device::arr[getDeviceIndex(id)] = new Socket(id, loc);
+              break;
+            case 'L':
+              Device::arr[getDeviceIndex(id)] = new Light(id, loc);
+              break;
+            case 'T':
+              Device::arr[getDeviceIndex(id)] = new Thermostat(id, loc);
+              break;
+            case 'C':
+              Device::arr[getDeviceIndex(id)] = new Camera(id, loc);
+              break;
+            default:
+              Serial.println("Unknown device type");
+              break;
+          }
+          sortDevices();
+          printMain();
           break;
         }
-        char id[3];
-        strncpy(id, input + 2, 3);
-        if (input[5] != '-') {
-          Serial.println("Invalid syntax");
-          break;
-        }
-        char type = input[6];
-        if (input[7] != '-') {
-          Serial.println("Invalid syntax");
-          break;
-        }
-        char loc[15];
-        strncpy(loc, input + 8, 15);
-        switch (type) {
-          case 'S':
-            Device::arr[getDeviceIndex(id)] = new Speaker(id, loc);
-            break;
-          case 'O': 
-            Device::arr[getDeviceIndex(id)] = new Socket(id, loc);
-            break;
-          case 'L': 
-            Device::arr[getDeviceIndex(id)] = new Light(id, loc);
-            break;
-          case 'T': 
-            Device::arr[getDeviceIndex(id)] = new Thermostat(id, loc);
-            break;
-          case 'C': 
-            Device::arr[getDeviceIndex(id)] = new Camera(id, loc);
-            break;
-          default: 
-            Serial.println("Unknown device type");
-            break;
-        }
-        sortDevices();
-        printMain();
-        break;
-      }
       case 'S': // set operational state
-      {
-        if (input[1] != '-') {
-          Serial.println("Invalid syntax");
-          break;
-        }
-        char id[3];
-        strncpy(id, input + 2, 3);
-        if (input[5] != '-') {
-          Serial.println("Invalid syntax");
-          break;
-        }
-        short i = getDeviceIndex(id);
-        if (Device::arr[i] == NULL) Serial.println("Device not found");
-        else {
-          if (strncmp(input + 6, "ON", 2) == 0) {
+        {
+          if (input[1] != '-') {
+            Serial.println("Invalid syntax");
+            break;
+          }
+          char id[4];
+          strlcpy(id, input + 2, 4);
+          if (input[5] != '-') {
+            Serial.println("Invalid syntax");
+            break;
+          }
+          short i = getDeviceIndex(id);
+          if (Device::arr[i] == NULL) Serial.println("Device not found");
+          else {
+            if (strncmp(input + 6, "ON", 2) == 0) {
               Device::arr[i]->setOn(true);
               printMain();
-          } else if (strncmp(input + 6, "OFF", 3) == 0) {
+            } else if (strncmp(input + 6, "OFF", 3) == 0) {
               Device::arr[i]->setOn(false);
               printMain();
-          } else {
+            } else {
               Serial.println("Invalid state");
+            }
           }
+          break;
         }
-        break;
-      }
       case 'P': // set power output / temperature
-      {
-        if (input[1] != '-') {
-          Serial.println("Invalid syntax");
+        {
+          if (input[1] != '-') {
+            Serial.println("Invalid syntax");
+            break;
+          }
+          char id[4];
+          strlcpy(id, input + 2, 4);
+          if (input[5] != '-') {
+            Serial.println("Invalid syntax");
+            break;
+          }
+          short i = getDeviceIndex(id);
+          if (Device::arr[i] == NULL) Serial.println("Device not found");
+          else {
+            char pwr[4];
+            strlcpy(pwr, input + 6, 4);
+            Device::arr[i]->setPower(stos(pwr));
+            printMain();
+          }
           break;
         }
-        char id[3];
-        strncpy(id, input + 2, 3);
-        if (input[5] != '-') {
-          Serial.println("Invalid syntax");
-          break;
-        }
-        short i = getDeviceIndex(id);
-        if (Device::arr[i] == NULL) Serial.println("Device not found");
-        else {
-          char pwr[4];
-          strncpy(pwr, input + 6, 3);
-          pwr[3] = '\0';
-          Device::arr[i]->setPower(stos(pwr));
-          printMain();
-        }
-        break;
-      }
       case 'R': // remove existing device
-      {
-        if (input[1] != '-') {
-          Serial.println("Invalid syntax");
+        {
+          if (input[1] != '-') {
+            Serial.println("Invalid syntax");
+            break;
+          }
+          char id[4];
+          strlcpy(id, input + 2, 4);
+          // TODO
+          if (!removeDevice(id)) Serial.println("Device not found");
+          else {
+            printMain();
+          }
+          break;
+        default:
+          Serial.println("Invalid command");
           break;
         }
-        char id[3];
-        strncpy(id, input + 2, 3);
-        // TODO
-        if (!removeDevice(id)) Serial.println("Device not found");
-        else {
-          printMain();
-        }
-        break;
-      default:
-        Serial.println("Invalid command");
-        break;
-      }
     }
   }
 
@@ -475,7 +534,7 @@ void loop() {
           lcd.clear(); // clear the screen
           lcd.setBacklight(5); // set the backlight to purple
           lcd.print("F223693"); // simply display my student ID number
-          lcd.setCursor(0,1);
+          lcd.setCursor(0, 1);
           lcd.print("Free RAM:");
           lcd.print(freeMemory());
           lcd.print("B");
